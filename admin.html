@@ -26,8 +26,8 @@
 
   <div class="form-group">
     <label>GitHub Personal Access Token :</label>
-    <input type="password" id="tokenInput" 
-        placeholder="ghp_..." 
+    <input type="password" id="tokenInput"
+        placeholder="ghp_..."
         autocomplete="off"
         autocorrect="off"
         autocapitalize="off"
@@ -206,6 +206,7 @@
         img.src = blobUrl;
     });
 }
+
   async function uploadArchive() {
     const btn = document.getElementById('submitBtn');
     btn.disabled = true;
@@ -268,13 +269,23 @@
         let currentData = [];
         let sha = "";
         try {
-            if (getJson.ok) {
-                const jsonInfo = await getJson.json();
-                sha = jsonInfo.sha;
-                const textContent = base64ToString(jsonInfo.content);
-                if (textContent.trim().length > 0) {
-                    currentData = JSON.parse(textContent);
-                }
+            // SÉCURITÉ : si la lecture échoue (rate limit, réseau, 404...), on ABANDONNE
+            // pour ne surtout pas écraser data.json avec une liste vide.
+            if (!getJson.ok) {
+                showStatus("ERREUR étape 5 : lecture data.json impossible (HTTP " + getJson.status + "). Rien n'a été modifié.", "error");
+                btn.disabled = false;
+                return;
+            }
+            const jsonInfo = await getJson.json();
+            sha = jsonInfo.sha;
+            const textContent = base64ToString(jsonInfo.content);
+            if (textContent.trim().length > 0) {
+                currentData = JSON.parse(textContent);
+            }
+            if (!Array.isArray(currentData)) {
+                showStatus("ERREUR étape 5 : data.json n'est pas une liste. Rien n'a été modifié.", "error");
+                btn.disabled = false;
+                return;
             }
             showStatus("Étape 5 OK — " + currentData.length + " entrées existantes", "info");
         } catch(e) {
@@ -327,6 +338,7 @@
 
   // Initialisation au chargement de la page
   window.addEventListener('DOMContentLoaded', loadAllCategories);
+
 </script>
 
 </body>
